@@ -151,7 +151,15 @@ build: check-git deps $(PROMU)
 	@echo ">> building Thanos binary in $(PREFIX)"
 	@$(PROMU) build -v --prefix $(PREFIX)
 
+GIT_TAG=$(shell $(GIT) describe --tags --always)
+GIT_COMMIT=$(shell $(GIT) rev-parse HEAD)
 GIT_BRANCH=$(shell $(GIT) rev-parse --abbrev-ref HEAD)
+GIT_USER=$(shell $(GIT) config user.name)
+GIT_DATE=$(shell $(GIT) log -1 --format=%cd --date=iso-strict)
+
+build-loongarch64:
+	GOOS=linux GOARCH=loong64 go build -o thanos-loongarch64 -ldflags "-X github.com/prometheus/common/version.Version=$(GIT_TAG) -X github.com/prometheus/common/version.Revision=$(GIT_COMMIT) -X github.com/prometheus/common/version.Branch=$(GIT_BRANCH) -X github.com/prometheus/common/version.BuildUser=$(GIT_USER) -X github.com/prometheus/common/version.BuildDate=$(GIT_DATE)"  -a -tags netgo,slicelabels github.com/thanos-io/thanos/cmd/thanos
+
 .PHONY: crossbuild
 crossbuild: ## Builds all binaries for all platforms.
 ifeq ($(GIT_BRANCH), main)
